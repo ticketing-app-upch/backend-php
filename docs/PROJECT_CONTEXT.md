@@ -80,11 +80,6 @@ capa adicional de servicios/repositorios. Los recursos usan camelCase e IDs stri
 - Login normaliza email. Cuenta inactiva con contraseña correcta: 403 y
   `Tu cuenta está desactivada. Contacta al administrador`. Con contraseña incorrecta,
   401 genérico; no revelar su estado. JWT lleva sub y role, sin nombre/documentos/email.
-- HU-32 backend: `POST /api/auth/login` exige `recaptchaToken` y lo verifica con
-  Google reCAPTCHA v2 antes de validar credenciales; token inválido 400, servicio o
-  configuración no disponibles 503. Conserva los códigos 401/403 y el JWT tras
-  CAPTCHA válido. Solo aplica al login; integración Angular pendiente. Contrato,
-  configuración privada y coordinación de despliegue: `docs/HU32_LOGIN_RECAPTCHA.md`.
 - JWT_TTL se mide en minutos: predeterminado 5, configurable. Es vigencia desde
   emisión, sin renovación por actividad. Rutas protegidas rechazan expirados con
   401 JSON incluso sin Accept; roles incorrectos reciben 403.

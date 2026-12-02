@@ -9,7 +9,6 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -23,11 +22,6 @@ class RegisterTest extends TestCase
 
         config(['jwt.secret' => str_repeat('test-only-secret', 4)]);
         $this->seed(RoleSeeder::class);
-        config()->set('services.recaptcha.secret_key', 'test-secret');
-        Http::preventStrayRequests();
-        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
-            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
-        ])]);
     }
 
     private function payload(string $role = 'CLIENT'): array
@@ -66,7 +60,7 @@ class RegisterTest extends TestCase
 
         auth('api')->forgetUser();
         $this->postJson('/api/auth/login', [
-            'email' => $payload['email'], 'password' => $payload['password'], 'recaptchaToken' => 'test-token',
+            'email' => $payload['email'], 'password' => $payload['password'],
         ])->assertOk()->assertJsonPath('user.profile.docNumber', '01234567');
     }
 
@@ -87,7 +81,7 @@ class RegisterTest extends TestCase
         $this->assertDatabaseCount('client_profiles', 0);
         auth('api')->forgetUser();
         $this->postJson('/api/auth/login', [
-            'email' => $payload['email'], 'password' => $payload['password'], 'recaptchaToken' => 'test-token',
+            'email' => $payload['email'], 'password' => $payload['password'],
         ])->assertOk()->assertJsonPath('user.organizer.taxId', '20123456789')
             ->assertJsonPath('user.organizer.displayName', 'Eventos SAC');
     }

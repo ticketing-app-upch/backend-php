@@ -24,11 +24,6 @@ class FrontendCompatibilityTest extends TestCase
     {
         parent::setUp();
         $this->seedDemo();
-        config()->set('services.recaptcha.secret_key', 'test-secret');
-        Http::preventStrayRequests();
-        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
-            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
-        ])]);
     }
 
     private function frontendEvent(array $overrides = []): array
@@ -543,7 +538,7 @@ class FrontendCompatibilityTest extends TestCase
             ->assertJsonMissingPath('user.profile.city')->assertJsonMissingPath('user.marketingOptIn')
             ->assertJsonMissingPath('user.password')->assertJsonMissingPath('user.role_id')
             ->assertJsonMissingPath('user.profile.role')->assertJsonMissingPath('user.active');
-        $this->postJson('/api/auth/login', ['email' => 'cliente@example.test', 'password' => 'TestPass123!', 'remember' => true, 'recaptchaToken' => 'test-token'])
+        $this->postJson('/api/auth/login', ['email' => 'cliente@example.test', 'password' => 'TestPass123!', 'remember' => true])
             ->assertOk()->assertJsonPath('user.profile.docNumber', '12345678')
             ->assertJsonMissingPath('user.profile.phone')->assertJsonMissingPath('user.marketingOptIn');
     }

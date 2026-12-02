@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,11 +21,6 @@ class SessionSecurityTest extends TestCase
         parent::setUp();
 
         $this->seed(RoleSeeder::class);
-        config()->set('services.recaptcha.secret_key', 'test-secret');
-        Http::preventStrayRequests();
-        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
-            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
-        ])]);
         $this->travelTo(now()->startOfSecond());
 
         Route::middleware('auth:api')
@@ -67,7 +61,6 @@ class SessionSecurityTest extends TestCase
         $response = $this->postJson('/api/auth/login', [
             'email' => $organizer->email,
             'password' => 'Secret123!',
-            'recaptchaToken' => 'test-token',
         ])->assertOk();
 
         // Simula una nueva petición HTTP sin el usuario cacheado por el login.

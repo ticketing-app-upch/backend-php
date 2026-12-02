@@ -6,7 +6,6 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -20,11 +19,6 @@ class LoginTest extends TestCase
         parent::setUp();
 
         $this->seed(RoleSeeder::class);
-        config()->set('services.recaptcha.secret_key', 'test-secret');
-        Http::preventStrayRequests();
-        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
-            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
-        ])]);
     }
 
     private function createUser(string $role = 'CLIENT', bool $active = true): User
@@ -62,16 +56,13 @@ class LoginTest extends TestCase
         $response = $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'Secret123!',
-            'recaptchaToken' => 'test-token',
         ])->assertOk()
             ->assertJsonStructure(['token', 'user' => ['id', 'fullName', 'email', 'role']])
             ->assertJsonPath('user.id', (string) $user->id)
             ->assertJsonPath('user.role', $role)
             ->assertJsonMissingPath('user.password')
             ->assertJsonMissingPath('user.role_id')
-            ->assertJsonMissingPath('user.active')
-            ->assertJsonMissingPath('user.recaptchaToken')
-            ->assertJsonMissingPath('recaptchaToken');
+            ->assertJsonMissingPath('user.active');
 
         if ($role === 'CLIENT') {
             $response->assertJsonPath('user.profile.docNumber', '01234567')
@@ -87,7 +78,6 @@ class LoginTest extends TestCase
         $token = $response->json('token');
         $this->assertIsString($token);
         $this->assertNotEmpty($token);
-        $this->assertStringNotContainsString('test-token', json_encode($response->json()));
 
         // Decode through the JWT library so signature and claims are validated.
         $claims = JWTAuth::setToken($token)->getPayload()->toArray();
@@ -129,7 +119,6 @@ class LoginTest extends TestCase
 
         $response = $this->postJson('/api/auth/login', [
             'email' => $user->email, 'password' => 'Secret123!',
-            'recaptchaToken' => 'test-token',
         ])->assertOk();
 
         $this->assertSame([
@@ -150,7 +139,7 @@ class LoginTest extends TestCase
     {
         $this->createUser();
 
-        $this->postJson('/api/auth/login', [...compact('email', 'password'), 'recaptchaToken' => 'test-token'])
+        $this->postJson('/api/auth/login', compact('email', 'password'))
             ->assertUnauthorized()
             ->assertExactJson(['message' => 'Credenciales inválidas.']);
         $this->assertGuest('api');
@@ -164,7 +153,6 @@ class LoginTest extends TestCase
         $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'Secret123!',
-            'recaptchaToken' => 'test-token',
         ])->assertForbidden()
             ->assertExactJson(['message' => 'Tu cuenta está desactivada. Contacta al administrador']);
         $this->assertGuest('api');
@@ -177,7 +165,6 @@ class LoginTest extends TestCase
         $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'Wrong123!',
-            'recaptchaToken' => 'test-token',
         ])->assertUnauthorized()
             ->assertExactJson(['message' => 'Credenciales inválidas.']);
         $this->assertGuest('api');
@@ -190,7 +177,6 @@ class LoginTest extends TestCase
         $response = $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'Secret123!',
-            'recaptchaToken' => 'test-token',
             'role' => 'ADMIN',
             'role_id' => Role::where('name', 'ADMIN')->value('id'),
         ])->assertOk()->assertJsonPath('user.role', 'CLIENT');
@@ -215,7 +201,7 @@ class LoginTest extends TestCase
     #[DataProvider('invalidFields')]
     public function test_malformed_login_returns_422(string $field, mixed $value): void
     {
-        $payload = ['email' => 'login@example.com', 'password' => 'Secret123!', 'recaptchaToken' => 'test-token'];
+        $payload = ['email' => 'login@example.com', 'password' => 'Secret123!'];
         $payload[$field] = $value;
 
         $this->postJson('/api/auth/login', $payload)
