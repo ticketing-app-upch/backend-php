@@ -8,16 +8,17 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\MarketDashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PricingController;
-use App\Http\Controllers\VirtualQueueController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VenueController;
+use App\Http\Controllers\VirtualQueueController;
+use App\Http\Middleware\VerifyLoginRecaptcha;
 use Illuminate\Support\Facades\Route;
 
 // Rutas de la API (prefijo /api, grupo de middleware "api": sin sesión,
 // sin CSRF).
 
 Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware(VerifyLoginRecaptcha::class);
 Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:api');
 
 Route::prefix('v1/admin')->middleware(['auth:api', 'role:ADMIN'])->group(function () {

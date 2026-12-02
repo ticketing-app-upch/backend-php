@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -23,6 +24,11 @@ class AdminUserManagementTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
+        config()->set('services.recaptcha.secret_key', 'test-secret');
+        Http::preventStrayRequests();
+        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
+            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
+        ])]);
     }
 
     private function user(string $role = 'CLIENT', bool $active = true): User
@@ -196,7 +202,7 @@ class AdminUserManagementTest extends TestCase
     {
         $admin = $this->user('ADMIN');
         $client = $this->user('CLIENT', false);
-        $credentials = ['email' => $client->email, 'password' => 'Secret123!'];
+        $credentials = ['email' => $client->email, 'password' => 'Secret123!', 'recaptchaToken' => 'test-token'];
 
         $this->postJson('/api/auth/login', $credentials)->assertForbidden();
         $this->patchJson(self::URL."/{$client->id}/estado", ['active' => true], $this->headersFor($admin))
