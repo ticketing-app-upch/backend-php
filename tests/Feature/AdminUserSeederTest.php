@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Tests\TestCase;
@@ -18,6 +19,11 @@ class AdminUserSeederTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config()->set('services.recaptcha.secret_key', 'test-secret');
+        Http::preventStrayRequests();
+        Http::fake(['https://www.google.com/recaptcha/api/siteverify' => Http::response([
+            'success' => true, 'hostname' => 'localhost', 'challenge_ts' => '2026-11-30T12:00:00Z',
+        ])]);
 
         config([
             'initial_admin.name' => null,
@@ -98,6 +104,7 @@ class AdminUserSeederTest extends TestCase
         $this->assertDatabaseCount('users', 3);
         $this->postJson('/api/auth/login', [
             'email' => 'admin@example.com', 'password' => 'Secure123!',
+            'recaptchaToken' => 'test-token',
         ])->assertOk()->assertJsonPath('user.role', 'ADMIN');
     }
 }
